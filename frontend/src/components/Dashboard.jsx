@@ -22,8 +22,16 @@ import {
 } from "lucide-react";
 
 const STATUS_COLORS = {
-  Normal: "#10b981",
-  Anomalous: "#ef4444",
+  Normal: "#2E9E73",
+  Anomalous: "#D9483B",
+};
+
+const TOOLTIP_STYLE = {
+  backgroundColor: "#FFFDF8",
+  border: "1px solid #C8DDD1",
+  borderRadius: "10px",
+  color: "#162B22",
+  boxShadow: "0 8px 20px rgba(22, 43, 34, 0.08)",
 };
 
 export default function Dashboard({ result }) {
@@ -177,14 +185,7 @@ export default function Dashboard({ result }) {
                     <Cell key={entry.name} fill={STATUS_COLORS[entry.name]} />
                   ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    color: "#f8fafc",
-                  }}
-                />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -199,25 +200,20 @@ export default function Dashboard({ result }) {
                 layout="vertical"
                 margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis type="number" stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2ECE6" />
+                <XAxis type="number" stroke="#557064" fontSize={12} />
                 <YAxis
                   type="category"
                   dataKey="event_id"
-                  stroke="#94a3b8"
+                  stroke="#557064"
                   fontSize={12}
                   width={44}
                 />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    color: "#f8fafc",
-                  }}
+                  contentStyle={TOOLTIP_STYLE}
                   formatter={(val, _name, props) => [val, props.payload.shortTemplate]}
                 />
-                <Bar dataKey="count" fill="#38bdf8" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" fill="#2E9E73" radius={[0, 5, 5, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

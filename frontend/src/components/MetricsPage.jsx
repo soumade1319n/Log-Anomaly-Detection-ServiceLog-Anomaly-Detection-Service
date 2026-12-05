@@ -135,21 +135,22 @@ export default function MetricsPage({ metrics, loading, error }) {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={comparisonData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                <YAxis domain={[0, 100]} stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2ECE6" />
+                <XAxis dataKey="name" stroke="#557064" fontSize={12} />
+                <YAxis domain={[0, 100]} stroke="#557064" fontSize={12} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    color: "#f8fafc",
+                    backgroundColor: "#FFFDF8",
+                    border: "1px solid #C8DDD1",
+                    borderRadius: "10px",
+                    color: "#162B22",
+                    boxShadow: "0 8px 20px rgba(22, 43, 34, 0.08)",
                   }}
                 />
                 <Legend />
-                <Bar dataKey="Precision" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Recall" fill="#a855f7" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="F1" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Precision" fill="#6AC9A1" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="Recall" fill="#2E9E73" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="F1" fill="#155E44" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

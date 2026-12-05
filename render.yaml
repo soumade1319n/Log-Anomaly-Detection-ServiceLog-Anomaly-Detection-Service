@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: log-anomaly-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: LAD_ARTIFACTS_DIR
+        value: /app/artifacts
+      - key: LAD_CORS_ORIGINS
+        value: "*"
+
+  - type: web
+    name: log-anomaly-ui
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: log-anomaly-api
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+

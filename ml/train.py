@@ -33,7 +33,7 @@ from ml.hdfs_data import (
     extract_block_id,
     extract_log_content,
     generate_hdfs_dataset,
-    load_real_hdfs_dataset,
+    load_real_hdfs_blocks,
 )
 
 MODEL_VERSION = "1.0.0"
@@ -62,6 +62,24 @@ def build_drain3_config(
         for rule in DEFAULT_MASKING_RULES
     ]
     return config
+
+
+def build_feature_matrix_from_counts(
+    block_ids: list[str],
+    block_event_counts: dict[str, Counter[str]],
+    feature_columns: list[str],
+) -> np.ndarray:
+    """Build an aligned float32 feature matrix from pre-counted block event frequencies."""
+    col_index = {col: idx for idx, col in enumerate(feature_columns)}
+    matrix = np.zeros((len(block_ids), len(feature_columns)), dtype=np.float32)
+
+    for row_idx, blk in enumerate(block_ids):
+        for col_name, cnt in block_event_counts.get(blk, {}).items():
+            col_idx = col_index.get(col_name)
+            if col_idx is not None:
+                matrix[row_idx, col_idx] = cnt
+
+    return matrix
 
 
 def build_feature_matrix(
@@ -122,26 +140,32 @@ def train_and_export(
     artifacts_dir: Path,
     data_dir: Path | None = None,
     num_blocks: int = 5000,
-    max_lines: int | None = None,
+    max_blocks: int | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
     """Run end-to-end training, model comparison, and artifact export."""
     artifacts_dir.mkdir(parents=True, exist_ok=True)
 
     if data_dir is not None:
-        lines, labels = load_real_hdfs_dataset(data_dir, max_lines=max_lines)
-        dataset_source = f"Loghub HDFS_v1 ({data_dir})"
+        block_lines, labels = load_real_hdfs_blocks(
+            data_dir, max_blocks=max_blocks, seed=seed
+        )
+        dataset_source = (
+            f"Loghub HDFS_v1 ({len(block_lines):,} blocks)"
+            if max_blocks is not None
+            else f"Loghub HDFS_v1 full ({len(block_lines):,} blocks)"
+        )
     else:
         lines, labels = generate_hdfs_dataset(
             num_blocks=num_blocks, anomaly_ratio=0.04, seed=seed
         )
+        block_lines = defaultdict(list)
+        for line in lines:
+            blk = extract_block_id(line)
+            if blk and blk in labels:
+                block_lines[blk].append(line)
+        block_lines = dict(block_lines)
         dataset_source = f"Loghub-compatible HDFS benchmark ({num_blocks} blocks)"
-
-    block_lines: dict[str, list[str]] = defaultdict(list)
-    for line in lines:
-        blk = extract_block_id(line)
-        if blk and blk in labels:
-            block_lines[blk].append(line)
 
     valid_blocks = sorted(block_lines.keys())
     y_all = np.array([labels[blk] for blk in valid_blocks], dtype=np.int64)
@@ -162,18 +186,22 @@ def train_and_export(
     persistence = FilePersistence(str(state_path))
     miner = TemplateMiner(persistence_handler=persistence, config=config)
 
-    # Learn templates strictly from training split to prevent test leakage
+    # Learn templates strictly from training split and record counts in a single pass
+    train_counts: dict[str, Counter[str]] = {}
     for blk in train_blocks:
+        counts: Counter[str] = Counter()
         for line in block_lines[blk]:
             content = extract_log_content(line)
-            miner.add_log_message(content)
+            res = miner.add_log_message(content)
+            counts[f"E{res['cluster_id']}"] += 1
+        train_counts[blk] = counts
 
     miner.save_state("training_complete")
 
     clusters = sorted(miner.drain.clusters, key=lambda c: c.cluster_id)
     feature_columns = [f"E{c.cluster_id}" for c in clusters]
 
-    X_train = build_feature_matrix(train_blocks, block_lines, miner, feature_columns)
+    X_train = build_feature_matrix_from_counts(train_blocks, train_counts, feature_columns)
     X_test = build_feature_matrix(test_blocks, block_lines, miner, feature_columns)
 
     # Compare 3 models required by PRD Section 7
@@ -313,10 +341,10 @@ def main() -> None:
         help="Number of HDFS block sessions to generate when --data-dir is omitted",
     )
     parser.add_argument(
-        "--max-lines",
+        "--max-blocks",
         type=int,
         default=None,
-        help="Optional max lines to read from real HDFS.log",
+        help="Optional max blocks (stratified) to sample from real HDFS.log",
     )
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     args = parser.parse_args()
@@ -325,7 +353,7 @@ def main() -> None:
         artifacts_dir=args.artifacts_dir,
         data_dir=args.data_dir,
         num_blocks=args.num_blocks,
-        max_lines=args.max_lines,
+        max_blocks=args.max_blocks,
         seed=args.seed,
     )
     print(json.dumps(metrics, indent=2))

@@ -33,6 +33,21 @@ def load_real_hdfs_dataset(
     data_dir: Path, max_lines: int | None = None
 ) -> tuple[list[str], dict[str, int]]:
     """Load HDFS.log lines and anomaly_label.csv block labels from Loghub HDFS_v1."""
+    log_path, labels = _load_real_hdfs_labels(data_dir)
+
+    lines: list[str] = []
+    with open(log_path, encoding="utf-8", errors="replace") as f:
+        for idx, line in enumerate(f):
+            if max_lines is not None and idx >= max_lines:
+                break
+            if line.strip():
+                lines.append(line.rstrip("\r\n"))
+
+    return lines, labels
+
+
+def _load_real_hdfs_labels(data_dir: Path) -> tuple[Path, dict[str, int]]:
+    """Locate HDFS.log and load block-level labels from anomaly_label.csv."""
     log_path = data_dir / "HDFS.log"
     label_path = data_dir / "anomaly_label.csv"
     if not label_path.exists():
@@ -54,15 +69,43 @@ def load_real_hdfs_dataset(
             lbl = row["Label"].strip().lower()
             labels[blk] = 1 if lbl in {"anomaly", "1", "true"} else 0
 
-    lines: list[str] = []
-    with open(log_path, encoding="utf-8", errors="replace") as f:
-        for idx, line in enumerate(f):
-            if max_lines is not None and idx >= max_lines:
-                break
-            if line.strip():
-                lines.append(line.rstrip("\r\n"))
+    return log_path, labels
 
-    return lines, labels
+
+def load_real_hdfs_blocks(
+    data_dir: Path,
+    max_blocks: int | None = None,
+    seed: int = 42,
+) -> tuple[dict[str, list[str]], dict[str, int]]:
+    """Stream HDFS.log and return block_lines for all (or stratified sampled) blocks."""
+    log_path, labels = _load_real_hdfs_labels(data_dir)
+
+    selected_blocks: set[str] | None = None
+    if max_blocks is not None and max_blocks < len(labels):
+        rng = random.Random(seed)
+        pos_blocks = [b for b, y in labels.items() if y == 1]
+        neg_blocks = [b for b, y in labels.items() if y == 0]
+        pos_ratio = len(pos_blocks) / len(labels)
+        n_pos = max(1, min(len(pos_blocks), round(max_blocks * pos_ratio)))
+        n_neg = max(1, min(len(neg_blocks), max_blocks - n_pos))
+        selected_blocks = set(rng.sample(pos_blocks, n_pos) + rng.sample(neg_blocks, n_neg))
+
+    block_lines: dict[str, list[str]] = defaultdict(list)
+    with open(log_path, encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            match = BLOCK_ID_RE.search(raw)
+            if not match:
+                continue
+            blk = match.group(1)
+            if selected_blocks is not None:
+                if blk not in selected_blocks:
+                    continue
+            elif blk not in labels:
+                continue
+            block_lines[blk].append(raw.rstrip("\r\n"))
+
+    filtered_labels = {blk: labels[blk] for blk in block_lines}
+    return dict(block_lines), filtered_labels
 
 
 def _rand_ip(rng: random.Random) -> str:

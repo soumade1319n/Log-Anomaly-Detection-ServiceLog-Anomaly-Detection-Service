@@ -1,106 +1,106 @@
 {
   "model_version": "1.0.0",
   "selected_model": "random_forest",
-  "dataset": "Loghub-compatible HDFS benchmark (5000 blocks)",
-  "trained_at": "2026-12-05T13:41:12.802187+00:00",
+  "dataset": "Loghub HDFS_v1 (50,000 blocks)",
+  "trained_at": "2026-12-05T14:13:13.680544+00:00",
   "random_seed": 42,
   "split": {
-    "train_blocks": 4000,
-    "test_blocks": 1000,
-    "train_anomalies": 160,
-    "test_anomalies": 40,
-    "num_templates": 22
+    "train_blocks": 40000,
+    "test_blocks": 10000,
+    "train_anomalies": 1171,
+    "test_anomalies": 293,
+    "num_templates": 34
   },
-  "precision": 1.0,
-  "recall": 1.0,
-  "f1": 1.0,
-  "accuracy": 1.0,
-  "roc_auc": 1.0,
+  "precision": 0.9864,
+  "recall": 0.9932,
+  "f1": 0.9898,
+  "accuracy": 0.9994,
+  "roc_auc": 0.9971,
   "confusion_matrix": {
     "matrix": [
       [
-        960,
-        0
+        9703,
+        4
       ],
       [
-        0,
-        40
+        2,
+        291
       ]
     ],
-    "tn": 960,
-    "fp": 0,
-    "fn": 0,
-    "tp": 40
+    "tn": 9703,
+    "fp": 4,
+    "fn": 2,
+    "tp": 291
   },
   "model_comparison": {
     "logistic_regression": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "accuracy": 1.0,
+      "precision": 0.9799,
+      "recall": 0.9966,
+      "f1": 0.9882,
+      "accuracy": 0.9993,
       "confusion_matrix": {
         "matrix": [
           [
-            960,
-            0
+            9701,
+            6
           ],
           [
-            0,
-            40
+            1,
+            292
           ]
         ],
-        "tn": 960,
-        "fp": 0,
-        "fn": 0,
-        "tp": 40
+        "tn": 9701,
+        "fp": 6,
+        "fn": 1,
+        "tp": 292
       },
-      "roc_auc": 1.0
+      "roc_auc": 0.9972
     },
     "random_forest": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "accuracy": 1.0,
+      "precision": 0.9864,
+      "recall": 0.9932,
+      "f1": 0.9898,
+      "accuracy": 0.9994,
       "confusion_matrix": {
         "matrix": [
           [
-            960,
-            0
-          ],
-          [
-            0,
-            40
-          ]
-        ],
-        "tn": 960,
-        "fp": 0,
-        "fn": 0,
-        "tp": 40
-      },
-      "roc_auc": 1.0
-    },
-    "isolation_forest": {
-      "precision": 0.8947,
-      "recall": 0.85,
-      "f1": 0.8718,
-      "accuracy": 0.99,
-      "confusion_matrix": {
-        "matrix": [
-          [
-            956,
+            9703,
             4
           ],
           [
-            6,
-            34
+            2,
+            291
           ]
         ],
-        "tn": 956,
+        "tn": 9703,
         "fp": 4,
-        "fn": 6,
-        "tp": 34
+        "fn": 2,
+        "tp": 291
       },
-      "roc_auc": 0.9989
+      "roc_auc": 0.9971
+    },
+    "isolation_forest": {
+      "precision": 0.7895,
+      "recall": 0.6143,
+      "f1": 0.691,
+      "accuracy": 0.9839,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            9659,
+            48
+          ],
+          [
+            113,
+            180
+          ]
+        ],
+        "tn": 9659,
+        "fp": 48,
+        "fn": 113,
+        "tp": 180
+      },
+      "roc_auc": 0.9668
     }
   }
 }
